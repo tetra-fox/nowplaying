@@ -1,25 +1,17 @@
 {
   description = "tiny websocket server that broadcasts your currently playing last.fm song";
 
-  inputs = {
-    nixpkgs.url = "github:nixos/nixpkgs?ref=nixos-unstable";
-  };
+  inputs.ci.url = "github:tetra-fox/ci";
 
   outputs = {
     self,
-    nixpkgs,
+    ci,
   }: let
-    systems = ["x86_64-linux" "aarch64-linux" "x86_64-darwin" "aarch64-darwin"];
-    eachSystem = f:
-      nixpkgs.lib.genAttrs systems (system:
-        f {
-          inherit system;
-          pkgs = import nixpkgs {inherit system;};
-        });
+    eachSystem = ci.lib.eachSystem ci.lib.systems;
 
     cargoToml = builtins.fromTOML (builtins.readFile ./Cargo.toml);
   in {
-    packages = eachSystem ({pkgs, ...}: {
+    packages = eachSystem (pkgs: {
       default = pkgs.rustPlatform.buildRustPackage {
         pname = cargoToml.package.name;
         inherit (cargoToml.package) version;
@@ -35,16 +27,19 @@
       };
     });
 
-    apps = eachSystem ({system, ...}: {
+    apps = eachSystem (pkgs: {
       default = {
         type = "app";
-        program = "${self.packages.${system}.default}/bin/nowplaying";
+        program = "${self.packages.${pkgs.stdenv.hostPlatform.system}.default}/bin/nowplaying";
       };
     });
 
-    devShells = eachSystem ({pkgs, ...}: {
+    devShells = eachSystem (pkgs: {
       default = pkgs.mkShell {
-        packages = with pkgs; [rustc cargo rustfmt clippy rust-analyzer];
+        packages = [
+          (ci.lib.toolchain pkgs ./rust-toolchain.toml)
+          pkgs.just
+        ];
       };
     });
 
@@ -58,6 +53,6 @@
     };
     nixosModules.nowplaying = self.nixosModules.default;
 
-    formatter = eachSystem ({pkgs, ...}: pkgs.alejandra);
+    formatter = ci.formatter;
   };
 }
