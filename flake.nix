@@ -1,13 +1,13 @@
 {
   description = "tiny websocket server that broadcasts your currently playing last.fm song";
 
-  inputs.ci.url = "github:tetra-fox/ci";
+  inputs.devkit.url = "github:tetra-fox/devkit";
 
   outputs = {
     self,
-    ci,
+    devkit,
   }: let
-    eachSystem = ci.lib.eachSystem ci.lib.systems;
+    eachSystem = devkit.lib.eachSystem devkit.lib.systems;
 
     cargoToml = builtins.fromTOML (builtins.readFile ./Cargo.toml);
   in {
@@ -37,7 +37,7 @@
     devShells = eachSystem (pkgs: {
       default = pkgs.mkShell {
         packages = [
-          (ci.lib.toolchain pkgs ./rust-toolchain.toml)
+          (devkit.lib.toolchain pkgs ./rust-toolchain.toml)
           pkgs.just
         ];
       };
@@ -53,6 +53,6 @@
     };
     nixosModules.nowplaying = self.nixosModules.default;
 
-    formatter = ci.formatter;
+    formatter = devkit.formatter;
   };
 }
